@@ -1,0 +1,15 @@
+{
+  "dataset": "AgentRisk/agentrisk-data-2027",
+  "revision": "8aad17eb835bde22a8d093e0c8f12734d2f1881a",
+  "retrieved_date": "2026-11-03",
+  "train_examples": 568,
+  "dev_examples": 143,
+  "sha256": {
+    "data/train.jsonl": "6b29bd16a1a41d22db78fabe0e77eb4ca64e10ccc7f57216f83c3e09c21bc08b",
+    "data/dev.jsonl": "27922c8974c458d6dd481eba5d8a3a99f2ceca63fef5863030e38543fa8b9dd8",
+    "metadata/split_manifest.jsonl": "239f8e041b8a9694b6853f1db9bc3d8fa6b95b27d0c6acdfa90adc8a35dc2c99"
+  },
+  "group_disjoint": true,
+  "dev_labels_public_upstream": true,
+  "label_alias_version": "agentrisk-label-aliases-v1"
+}
