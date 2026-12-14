@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentRisk combined prediction row",
+  "type": "object",
+  "required": [
+    "example_id",
+    "risk_severity",
+    "risk_domains",
+    "risk_drivers"
+  ],
+  "properties": {
+    "example_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "risk_severity": {
+      "description": "Integer severity 1–5, numeric string, or documented severity name/alias. See aliases.json; validate with evaluate.py.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "risk_domains": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Canonical labels, documented aliases, or task-specific IDs. evaluate.py checks canonical duplicates and no-material labels.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 11
+          }
+        ]
+      }
+    },
+    "risk_drivers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Canonical labels, documented aliases, or task-specific IDs. evaluate.py checks canonical duplicates and no-material labels.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          }
+        ]
+      }
+    }
+  }
+}
