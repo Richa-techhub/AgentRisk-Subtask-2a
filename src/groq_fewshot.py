@@ -6,15 +6,19 @@ import time
 from pathlib import Path
 from typing import Any
 
-from groq import (
-    APIConnectionError,
-    APIError,
-    APITimeoutError,
-    BadRequestError,
-    Groq,
-    InternalServerError,
-    RateLimitError,
-)
+try:
+    from groq import (
+        APIConnectionError,
+        APIError,
+        APITimeoutError,
+        BadRequestError,
+        Groq,
+        InternalServerError,
+        RateLimitError,
+    )
+except ImportError:
+    Groq = None  # type: ignore[assignment]
+    APIConnectionError = APIError = APITimeoutError = BadRequestError = InternalServerError = RateLimitError = Exception  # type: ignore[assignment,misc]
 from pydantic import ValidationError
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -263,6 +267,8 @@ def run_eval(
     failure_log_path = output_path.with_name(f"{output_path.stem}_failures.jsonl")
     logger = setup_logger(log_path)
 
+    if Groq is None:
+        raise ImportError("The 'groq' package is required to run Groq scripts. Install it with: pip install groq")
     client = Groq(api_key=api_key, max_retries=0, timeout=60.0)
 
     with train_path.open("r", encoding="utf-8") as f:
