@@ -7,3 +7,7 @@ jupyter
 transformers
 torch
 datasets
+httpx
+pydantic
+python-dotenv
+groq
