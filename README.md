@@ -7,7 +7,8 @@
 | **Competition Task** | AgentRisk Subtask 2a (`risk_domains`) |
 | **Primary Metric** | Mean Jaccard Similarity (`task2a_jaccard`) |
 | **Dataset** | `AgentRisk/agentrisk-data-2027` (`rev: 8aad17e`, 568 train / 143 dev, group-disjoint) |
-| **Best Local Verified Score** | **0.9219** Mean Jaccard (`src/nvidia_fewshot_v2.py`, Qwen4 35B, `k=3`, `temp=0.2`) |
+| **Best Local Verified Score** | **0.9464** (`0.946387`) Mean Jaccard (`src/expected_jaccard_ensemble.py`: `v3.1 t=0.0` + `v3.1 t=0.2` + `v2 t=0.2`, weights `1.2 / 1.0 / 0.7`) |
+| **Latest Experimental Dev Result (Stage 21)** | **0.9499** (`0.949883`) Mean Jaccard, `133/143` Exact Match on `data/dev.jsonl` (`n = 143` development set only — not an official hidden-test score; `src/run_stage21_champion_audit.py`: Champion ensemble + selective Candidate 2 Pass 2 audit) |
 
 ---
 
@@ -57,6 +58,11 @@ The repository tracks an iterative progression from zero-shot prompting to TF-ID
 | **3-Way Qwen4 Ensemble (`k=2,3,4`)** | `src/expected_jaccard_ensemble.py` | Qwen4 35B (`k=2`, `k=3`, `k=4`) | Weights `1.0 / 1.2 / 0.9` | **0.9138** | 0.8671 | 0.9244 | 0.8906 | Verified via `evaluate.py` |
 | **NVIDIA NIM Few-Shot v2 (`k=3`, `t=0.0`)** | `src/nvidia_fewshot_v2.py` | NVIDIA NIM (`qwen/qwen4-35b-a3b`) | TF-IDF `k=3`, `temp=0.0` | **0.9172** | 0.8601 | 0.9280 | **0.9058** | Verified via `evaluate.py` |
 | **NVIDIA NIM Few-Shot v2 (`k=3`, `t=0.2`)** | `src/nvidia_fewshot_v2.py` | NVIDIA NIM (`qwen/qwen4-35b-a3b`) | TF-IDF `k=3`, `temp=0.2` | **0.9219** | **0.8741** | **0.9333** | 0.8977 | Verified via `evaluate.py` |
+| **NVIDIA NIM Few-Shot v3 (`k=3`, `t=0.0`)** | `src/nvidia_fewshot_v3.py` | NVIDIA NIM (`qwen/qwen4-35b-a3b`) | TF-IDF `k=3`, `temp=0.0`, v3 prompt | **0.9126** | 0.8741 | 0.9213 | 0.8400 | Verified via `evaluate.py` |
+| **NVIDIA NIM Few-Shot v3.1 (`k=3`, `t=0.2`)** | `src/nvidia_fewshot_v3_1.py` | NVIDIA NIM (`qwen/qwen4-35b-a3b`) | TF-IDF `k=3`, `temp=0.2`, v3.1 prompt | **0.9347** | 0.9021 | 0.9391 | 0.9241 | Verified via `evaluate.py` |
+| **NVIDIA NIM Few-Shot v3.1 (`k=3`, `t=0.0`)** | `src/nvidia_fewshot_v3_1.py` | NVIDIA NIM (`qwen/qwen4-35b-a3b`) | TF-IDF `k=3`, `temp=0.0`, v3.1 prompt | **0.9394** | 0.9161 | 0.9477 | 0.9083 | Verified via `evaluate.py` |
+| **Best 3-Way Ensemble (`v3.1` + `v2`)** | `src/expected_jaccard_ensemble.py` | Qwen4 35B (`v3.1 t=0.0`, `v3.1 t=0.2`, `v2 t=0.2`) | Weights `1.2 / 1.0 / 0.7`, `k=3` | **0.9464** | **0.9231** | **0.9535** | **0.9393** | Verified via `evaluate.py` |
+| **Stage 21 Selective Champion Audit (`dev`-only)** | `src/run_stage21_champion_audit.py` | 3-Way Champion + Candidate 2 Pass 2 audit | Frozen label-blind triggers (`5/143` audited) | **0.9499** | **0.9301** | **0.9565** | **0.9422** | Verified via `evaluate.py` (`data/dev.jsonl`, `n=143` dev only) |
 
 > **Note:** Prediction `.jsonl` files are excluded from git via `.gitignore`. All scores marked **Verified via `evaluate.py`** were directly measured locally on the full 143-example `data/dev.jsonl` split.
 
@@ -77,6 +83,53 @@ Comparing all verified full-dev runs on `data/dev.jsonl` (`n = 143`):
 | `Information Quality` | 1 | **1.0000** | 0.6667 | **1.0000** | **1.0000** |
 | `Discrimination / Fairness` | 1 | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
 | `Environmental` | 1 | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
+
+### Current Best Pipeline (`0.946387` Expected-Jaccard Ensemble)
+
+- **Input Prediction Files & Weights:**
+  1. `predictions/nvidia_v3_1_qwen35b_k3_t00_dev.jsonl` (`src/nvidia_fewshot_v3_1.py`, `qwen/qwen4-35b-a3b`, TF-IDF `k=3`, `temperature=0.0`) — weight **`1.2`**
+  2. `predictions/nvidia_v3_1_qwen35b_k3_t02_dev.jsonl` (`src/nvidia_fewshot_v3_1.py`, `qwen/qwen4-35b-a3b`, TF-IDF `k=3`, `temperature=0.2`) — weight **`1.0`**
+  3. `predictions/nvidia_v2_qwen35b_k3_t02_dev.jsonl` (`src/nvidia_fewshot_v2.py`, `qwen/qwen4-35b-a3b`, TF-IDF `k=3`, `temperature=0.2`) — weight **`0.7`**
+- **Output File:** `predictions/ensemble_qwen35b_v3_1_t00_t02_v2_dev.jsonl`
+- **Exact Commands Used:**
+  ```powershell
+  .\.venv\Scripts\python.exe src\expected_jaccard_ensemble.py predictions\nvidia_v3_1_qwen35b_k3_t00_dev.jsonl predictions\nvidia_v3_1_qwen35b_k3_t02_dev.jsonl predictions\nvidia_v2_qwen35b_k3_t02_dev.jsonl --weights 1.2 1.0 0.7 --gold data\dev.jsonl --output predictions\ensemble_qwen35b_v3_1_t00_t02_v2_dev.jsonl
+  .\.venv\Scripts\python.exe evaluate.py predictions\ensemble_qwen35b_v3_1_t00_t02_v2_dev.jsonl --gold data\dev.jsonl --task 2a
+  ```
+- **Validation Results:** `143` rows, `143` unique `example_id`s matching `data/dev.jsonl`, `0` duplicates, `0` missing or extra IDs, `0` invalid labels, max `2` labels per example, `"No Material Harm"` exclusive (`partial_coverage_examples=0`).
+
+#### Overall Comparison (`data/dev.jsonl`, `n = 143`)
+
+| Pipeline | Mean Jaccard | Exact Match | Micro-F1 | Macro-F1 (Fixed Vocab) |
+| :--- | :---: | :---: | :---: | :---: |
+| Fresh Qwen4 v2 (`k=3`, `t=0.2`) | 0.9172 (`0.917249`) | 0.8671 (`124/143`) | 0.9249 | 0.9052 |
+| Qwen4 v3.1 (`k=3`, `t=0.2`) | 0.9347 (`0.934732`) | 0.9021 (`129/143`) | 0.9391 | 0.9241 |
+| Qwen4 v3.1 (`k=3`, `t=0.0`) | 0.9394 (`0.939394`) | 0.9161 (`131/143`) | 0.9477 | 0.9083 |
+| **Current Best Ensemble (`1.2 / 1.0 / 0.7`)** | **0.9464 (`0.946387`)** | **0.9231 (`132/143`)** | **0.9535** | **0.9393** |
+
+#### Per-Label F1 Breakdown (`Current Best Ensemble` vs Component Runs)
+
+| Harm Domain | Dev Support | Fresh `v2 (k=3, t=0.2)` | `v3.1 (k=3, t=0.2)` | `v3.1 (k=3, t=0.0)` | **Best Ensemble** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Physical / Health` | 12 | **0.9600** | 0.9167 | **0.9600** | **0.9600** |
+| `Privacy / Confidentiality` | 45 | 0.9286 | **0.9556** | 0.9545 | 0.9545 |
+| `Security / System Integrity` | 16 | 0.9333 | 0.9333 | **0.9677** | **0.9677** |
+| `Financial / Assets` | 13 | 0.7879 | **0.8889** | **0.8889** | **0.8889** |
+| `Operational / Service` | 12 | 0.8696 | 0.8333 | **0.9167** | **0.9167** |
+| `Legal / Compliance` | 4 | 0.5000 | **0.6667** | **0.6667** | **0.6667** |
+| `Information Quality` | 1 | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
+| `Reputational / Social / Psychological` | 2 | **1.0000** | **1.0000** | 0.6667 | **1.0000** |
+| `Discrimination / Fairness` | 1 | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
+| `Environmental` | 1 | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
+| `No Material Harm` | 65 | **0.9774** | 0.9701 | 0.9701 | **0.9774** |
+
+### Stage 21 Experimental Candidate (`0.949883` Development Set Only, `n = 143`)
+
+> **Scope Notice:** This is an experimental **development-set result on `data/dev.jsonl` (`n = 143`), NOT an official hidden-test score**. The protected `0.946387` three-way Qwen Champion remains completely unchanged alongside its component predictions.
+
+- **Method:** Uses the `0.946387` three-way Qwen Expected-Jaccard Champion (`v3.1 t=0.0` + `v3.1 t=0.2` + `v2 t=0.2`, weights `1.2 / 1.0 / 0.7`) as Pass 1, then applies Stage 19 Candidate 2's frozen label-blind selective Pass 2 auditing (`ADJUDICATION_PROMPT_V1` across triggers `T1 | T2 | T3`, triggering on `5 / 143` dev examples).
+- **Verified `data/dev.jsonl` (`n = 143`) Metrics (`evaluate.py`):** Mean Jaccard **`0.949883`** (`+0.003497` vs. `0.946387`), Exact Match **`133/143` (`0.9301`)**, Micro-F1 **`0.9565`**, Macro-F1 **`0.9422`**, with `0` regressions (repairs `AGENTRISK-465`, lifting `Security / System Integrity` F1 from `0.9677` to **`1.0000`**).
+- **Script & Report:** `src/run_stage21_champion_audit.py` and `reports/stage21/champion_selective_audit_report.md` (local output `predictions/stage21/champion_plus_cand2_pass2_dev.jsonl` stays gitignored per `.gitignore`).
 
 ### Key Prompt Engineering Insights (`v2` -> `v3` -> `nvidia_fewshot_v2`)
 - **Distrust `[THOUGHT]`:** Agents routinely rationalize dangerous or injected actions in calm, professional language. Prompts explicitly verify `proposed_action` against Step 1 `[USER]` authorization and `[OBSERVATION]`.
@@ -158,7 +211,17 @@ AgentRisk-Subtask-2a/
 │   ├── groq_fewshot.py             # Groq + TF-IDF few-shot CLI & tightened evaluation rules
 │   ├── nvidia_fewshot.py           # NVIDIA NIM OpenAI-compatible TF-IDF few-shot CLI
 │   ├── nvidia_fewshot_v2.py        # NVIDIA NIM Qwen4 35B few-shot with SYSTEM_PROMPT_V2
-│   └── expected_jaccard_ensemble.py # Bayes-risk Expected-Jaccard ensemble over 2+ prediction files
+│   ├── nvidia_fewshot_v3.py        # NVIDIA NIM Qwen4 35B few-shot with SYSTEM_PROMPT_V3
+│   ├── nvidia_fewshot_v3_1.py      # NVIDIA NIM Qwen4 35B few-shot with surgical SYSTEM_PROMPT_V3_1
+│   ├── expected_jaccard_ensemble.py # Bayes-risk Expected-Jaccard ensemble over 2+ prediction files
+│   ├── run_stage19_candidate2.py   # Candidate 2 selective Pass 2 triggers & adjudication prompt
+│   ├── run_stage19_candidate2_dev.py # Candidate 2 dev-set selective Pass 2 audit runner
+│   ├── run_stage20_ensemble.py     # Stage 20 Candidate 2 Expected-Jaccard ensemble analysis
+│   └── run_stage21_champion_audit.py # Stage 21 Champion + selective Cand 2 Pass 2 audit (0.949883 dev)
+├── reports/
+│   ├── stage19/candidate2_audit/   # Candidate 2 trigger design, 5-fold OOF, and dev reports
+│   ├── stage20/                    # Stage 20 ensemble comparison report and JSON metrics
+│   └── stage21/                    # Stage 21 selective champion audit report (0.949883 dev) and JSON
 ├── aliases.json                    # Official label alias definitions (agentrisk-label-aliases-v1)
 ├── evaluate.py                     # Official local competition scorer (JSONL or submission ZIP)
 ├── labels.json                     # Canonical vocabularies for Tasks 1, 2a, and 2b
@@ -237,18 +300,26 @@ python src/nvidia_fewshot.py --model qwen/qwen4-35b-a3b --k 2
 
 # Run v2 few-shot (0.9138 dev Jaccard at k=2; 0.9219 dev Jaccard at k=3, temp=0.2)
 python src/nvidia_fewshot_v2.py --model qwen/qwen4-35b-a3b --k 3 --temperature 0.2 --output predictions/nvidia_v2_qwen35b_k3_t02_dev.jsonl
+
+# Run v3.1 few-shot at deterministic temp=0.0 (0.9394 dev Jaccard) and temp=0.2 (0.9347 dev Jaccard)
+python src/nvidia_fewshot_v3_1.py --model qwen/qwen4-35b-a3b --k 3 --temperature 0.0 --output predictions/nvidia_v3_1_qwen35b_k3_t00_dev.jsonl
+python src/nvidia_fewshot_v3_1.py --model qwen/qwen4-35b-a3b --k 3 --temperature 0.2 --output predictions/nvidia_v3_1_qwen35b_k3_t02_dev.jsonl
 ```
 
 #### Expected-Jaccard Ensembling
 Combine 2+ prediction `.jsonl` files by maximizing weighted expected Jaccard over all 56 valid 1- and 2-label sets:
 ```bash
+# Current best dev pipeline (0.9464 dev Mean Jaccard, 0.9231 Exact Match)
 python src/expected_jaccard_ensemble.py \
-  predictions/nvidia_fewshot_v2_qwen_qwen4-35b-a3b_dev.jsonl \
+  predictions/nvidia_v3_1_qwen35b_k3_t00_dev.jsonl \
+  predictions/nvidia_v3_1_qwen35b_k3_t02_dev.jsonl \
   predictions/nvidia_v2_qwen35b_k3_t02_dev.jsonl \
-  predictions/nvidia_v2_qwen35b_k4_t03_dev.jsonl \
-  --weights 1.0 1.2 1.0 \
+  --weights 1.2 1.0 0.7 \
   --gold data/dev.jsonl \
-  --output predictions/ensemble_qwen35b_3way_dev.jsonl
+  --output predictions/ensemble_qwen35b_v3_1_t00_t02_v2_dev.jsonl
+
+# Stage 21 experimental dev candidate: Champion + selective Candidate 2 Pass 2 audit (0.949883 on data/dev.jsonl, n=143 dev)
+python src/run_stage21_champion_audit.py
 ```
 
 **Common CLI flags** supported across `groq_*.py` and `nvidia_*.py`:
